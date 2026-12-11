@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg?v=59574f64" width="100%" alt="Jan Kirin — ML researcher / SWE. Arch Linux, KDE Plasma, Neovim. Research: looped and recurrent language models, interpretability, agent learning. Now: Operational Proto-Introspection, Reading Human Preference from loop states, Pluton.">
+  <img src="assets/hero.svg?v=7f56aaf4" width="100%" alt="Jan Kirin — ML researcher / SWE. Arch Linux, KDE Plasma, Zed. Python, C++, Rust, Java. Research: looped and recurrent language models, interpretability, agent learning. Now: learning Rust, fun little Rust projects, sleeper loopers.">
 </p>
 
 <p align="center">

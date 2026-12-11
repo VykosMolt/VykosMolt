@@ -29,17 +29,16 @@ PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
     ("k", "Role", "ML Researcher / SWE"),
     ("k", "OS", "Arch Linux"),
     ("k", "DE", "KDE Plasma"),
-    ("k", "Host", "Lenovo Legion Pro 5"),
-    ("k", "Editor", "Neovim"),
-    ("k", "Languages", "Python · C++"),
+    ("k", "Editor", "Zed"),
+    ("k", "Languages", "Python · C++ · Rust · Java"),
     ("k", "Research", "Looped / recurrent LMs"),
     ("c", "Interpretability"),
     ("c", "Agent learning"),
     ("s",),
     ("h", "Now", "green"),
-    ("k", "OPI", "Proto-introspection in looped LMs"),
-    ("k", "RPE", "Preference in loop states"),
-    ("k", "Pluton", "French, A1 to C1, local-first"),
+    ("k", "Learning", "Rust"),
+    ("k", "Building", "Fun little Rust projects"),
+    ("k", "Interest", "Sleeper loopers"),
     ("s",),
     ("h", "Contact", "blue"),
     ("k", "Email", "vykos@tutamail.com"),
@@ -230,6 +229,7 @@ def hero():
     o = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{HUE[h]}"/>' for i, h in enumerate(("red", "amber", "green"))]
     o += [T(W / 2, 21, "jan@github: ~", MUTED, 12, anchor="middle"),
           f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
+    o, top = [], o
     y, hue = BAR + PAD + FS, None
     for kind, *row in PANEL:
         if kind == "s":
@@ -254,6 +254,7 @@ def hero():
     o += [f'<rect x="{px + 36 * i:.1f}" y="{y:.1f}" width="30" height="14" rx="3" fill="{c}"/>'
           for i, c in enumerate(HUE.values())]
     inner = max(y + 14 - BAR - PAD, DIAG_H)
+    o = top + [f'<g transform="translate(0,{(inner - (y + 14 - BAR - PAD)) / 2:.1f})">{"".join(o)}</g>']
     ox, oy = (PAD + px - 30) / 2 - 182, BAR + PAD + (inner - DIAG_H) / 2
     o.append(f'<g transform="translate({ox:.1f},{oy:.1f})">{diagram()}</g>')
     return svg(W, BAR + PAD + inner + PAD, o, "Jan Kirin: looped transformer diagram and profile card", defs=STYLE)
