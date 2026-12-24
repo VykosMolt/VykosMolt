@@ -24,7 +24,7 @@ def dark():
     return dict(BG="#0d1117", EDGE="#30363d", DIM="#484f58", MUTED="#9198a1", SOFT="#b7bfc8", FG="#f0f6fc",
                 HUE=dict(research=purple, building=pink, upstream=orange, panel=purple, now=pink,
                          attn=pink, mlp=orange, loop=purple, probe=yellow, result=orange),
-                DOTS=[purple, pink, red, orange, yellow], LOOPS=[purple, pink, orange, yellow],
+                DOTS=[purple, pink, orange, yellow], LOOPS=[purple, pink, orange, yellow],
                 PROJECTS=[purple, pink, red, orange, yellow])
 
 
@@ -34,7 +34,7 @@ def light():
     return dict(BG="#ffffff", EDGE="#d1d9e0", DIM="#afb8c1", MUTED="#59636e", SOFT="#424a53", FG="#1f2328",
                 HUE=dict(research=red, building=orange, upstream=yellow, panel=red, now=orange,
                          attn=orange, mlp=orange, loop=red, probe=yellow, result=orange2),
-                DOTS=[red, red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2],
+                DOTS=[red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2],
                 PROJECTS=[red2, orange2, yellow2])
 
 
@@ -76,7 +76,6 @@ BANNERS = {  # name: (hue, note)
 
 PILLS = {
     "email": "Email",
-    "linkedin": "LinkedIn",
     "scholar": "Google Scholar",
     "arxiv": "arXiv",
     "hf": "Hugging Face",

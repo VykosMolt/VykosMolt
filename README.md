@@ -4,8 +4,7 @@
 
 <p align="center">
   <a href="mailto:vykos@tutamail.com"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-email-light.svg?v=698fe0d5"><img src="assets/svg/pill-email-dark.svg?v=9b65992e" height="30" alt="Email"></picture></a>
-  <a href="https://hr.linkedin.com/in/jan-kirin-833074422"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-linkedin-light.svg?v=c437dc71"><img src="assets/svg/pill-linkedin-dark.svg?v=22960197" height="30" alt="LinkedIn"></picture></a>
-  <a href="https://scholar.google.com/citations?user=JDFRr8sAAAAJ"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-scholar-light.svg?v=dab770be"><img src="assets/svg/pill-scholar-dark.svg?v=f2969721" height="30" alt="Google Scholar"></picture></a>
+  <a href="https://scholar.google.com/citations?user=JDFRr8sAAAAJ"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-scholar-light.svg?v=dab770be"><img src="assets/svg/pill-scholar-dark.svg?v=a814f716" height="30" alt="Google Scholar"></picture></a>
   <a href="https://arxiv.org/search/?query=Jan+Kirin&searchtype=author&abstracts=show&order=-announced_date_first&size=50"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-arxiv-light.svg?v=d7c14c5a"><img src="assets/svg/pill-arxiv-dark.svg?v=b0a7a8b1" height="30" alt="arXiv"></picture></a>
   <a href="https://huggingface.co/Vykos"><picture><source media="(prefers-color-scheme: light)" srcset="assets/svg/pill-hf-light.svg?v=1b5fa279"><img src="assets/svg/pill-hf-dark.svg?v=685b99bd" height="30" alt="Hugging Face"></picture></a>
 </p>
