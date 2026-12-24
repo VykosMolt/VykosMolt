@@ -17,10 +17,23 @@ from xml.sax.saxutils import escape
 HERE = Path(__file__).parent
 USER = "VykosMolt"
 
-BG, EDGE, DIM, MUTED, SOFT, FG = "#0f0e0e", "#322e2e", "#544d4d", "#a19997", "#bdb6b3", "#ece7e4"
-RED, YELLOW = "#ea5549", "#f0c419"  # yellow is only for the probe and the results
-HUE = dict(research=RED, building=RED, upstream=RED, panel=RED, pill=RED, loop=RED,
-           probe=YELLOW, result=YELLOW, other=MUTED, off=MUTED, net=SOFT)
+
+
+def theme(name, red, yellow, probe, wash=None, **grey):
+    """Make a theme's colours the current ones; yellow is only for the probe and the results."""
+    hue = dict.fromkeys(("research", "building", "upstream", "panel", "pill", "loop"), red)
+    hue |= dict(result=yellow, probe=probe, other=grey["MUTED"], off=grey["MUTED"], net=grey["SOFT"])
+    globals().update(grey, HUE=hue, THEME=name, WASH=wash)
+
+
+THEMES = [  # file name ending, red, yellow, yellow for text and lines, glow if not red (pink on white), greys
+    dict(name="-light", red="#bf3328", yellow="#e8b008", probe="#8a6500", wash="#c9a24a", BG="#fdfbf9", EDGE="#dfd7d2",
+         DIM="#b5aaa5", MUTED="#6b615d", SOFT="#463e3b", FG="#1d1817"),
+    dict(name="-dark", red="#ea5549", yellow="#f0c419", probe="#f0c419", BG="#0f0e0e", EDGE="#322e2e",
+         DIM="#544d4d", MUTED="#a19997", SOFT="#bdb6b3", FG="#ece7e4"),
+]
+for t in THEMES:
+    theme(**t)
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 W = 846     # README column on the profile page
 PAIR = 412  # two of these and the space between them fit W
@@ -113,6 +126,7 @@ def svg(w, h, body, label, glow=None, defs=""):
     """Dark rounded frame; `glow` washes a hue in from the left edge."""
     wash = ""
     if glow:
+        glow = WASH or glow
         defs += (f'<linearGradient id="w"><stop offset="0" stop-color="{glow}" stop-opacity=".16"/>'
                  f'<stop offset=".7" stop-color="{glow}" stop-opacity="0"/></linearGradient>')
         wash = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="7" fill="url(#w)"/>'
@@ -205,7 +219,7 @@ def books():
          *words("Picture books", "Transformers, iteration, general relativity and string theory. The figures are calculated "
                 "in your browser while you read.", FULL - 40)[0]]
     for i, name in enumerate(BOOKS):
-        x, jpg = 20 + i * (w + 17.3), base64.b64encode((HERE / "books" / f"{name}.jpg").read_bytes()).decode()
+        x, jpg = 20 + i * (w + 17.3), base64.b64encode((HERE / "books" / f"{name}{THEME}.jpg").read_bytes()).decode()
         o += [f'<clipPath id="b{i}"><rect x="{x:.1f}" y="106" width="{w}" height="138" rx="5"/></clipPath>',
               f'<image x="{x:.1f}" y="106" width="{w}" height="138" preserveAspectRatio="xMidYMid slice" clip-path="url(#b{i})" href="data:image/jpeg;base64,{jpg}"/>']
     return svg(FULL, h, o, "Picture books", glow=c)
@@ -342,16 +356,21 @@ def upstream():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["upstream"]:
-        (HERE / "upstream.svg").write_text(upstream())
+    only_upstream, files = sys.argv[1:] == ["upstream"], {}
+    for t in THEMES:
+        theme(**t)
+        new = {"upstream": upstream()} if only_upstream else {"hero": hero(), "c-books": books()}
+        if not only_upstream:
+            new |= {f"h-{n}": banner(n, *v) for n, v in BANNERS.items()}
+            new |= {f"pill-{n}": pill(*v) for n, v in PILLS.items()}
+            new |= {f"l-{n}": link(v) for n, v in LINKS.items()}
+            new |= {f"c-{n}": card(*v) for n, v in CARDS.items()}
+            new |= {f"c-{n}": paper(*v) for n, v in PAPERS.items()}
+        files |= {f"{n}{THEME}.svg": s for n, s in new.items()}
+    if only_upstream:
+        for name, s in files.items():
+            (HERE / name).write_text(s)
         sys.exit()
-    files = {"hero.svg": hero()}
-    files |= {f"h-{n}.svg": banner(n, *v) for n, v in BANNERS.items()}
-    files |= {f"pill-{n}.svg": pill(*v) for n, v in PILLS.items()}
-    files |= {f"l-{n}.svg": link(v) for n, v in LINKS.items()}
-    files |= {f"c-{n}.svg": card(*v) for n, v in CARDS.items()}
-    files |= {f"c-{n}.svg": paper(*v) for n, v in PAPERS.items()}
-    files["c-books.svg"] = books()
     # GitHub's image proxy caches by URL, so stamp each file's content hash into the README.
     readme = HERE.parent / "README.md"
     txt = readme.read_text()

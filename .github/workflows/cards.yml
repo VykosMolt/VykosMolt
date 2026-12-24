@@ -21,6 +21,6 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/upstream.svg
+          git add assets/upstream-dark.svg assets/upstream-light.svg
           git commit -m "Update README cards" || exit 0
           git push
