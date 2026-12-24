@@ -24,7 +24,7 @@ def dark():
     return dict(BG="#0d1117", EDGE="#30363d", DIM="#484f58", MUTED="#9198a1", SOFT="#b7bfc8", FG="#f0f6fc",
                 HUE=dict(research=purple, building=pink, upstream=orange, panel=purple, now=pink,
                          attn=pink, mlp=orange, loop=purple, probe=yellow, result=orange),
-                DOTS=[purple, pink, orange, yellow], LOOPS=[purple, pink, orange, yellow],
+                DOTS=[purple, pink, orange, yellow], LOOPS=[purple, pink, orange, yellow], LIGHTS=[pink, orange, yellow],
                 PROJECTS=[purple, pink, red, orange, yellow])
 
 
@@ -34,7 +34,7 @@ def light():
     return dict(BG="#ffffff", EDGE="#d1d9e0", DIM="#afb8c1", MUTED="#59636e", SOFT="#424a53", FG="#1f2328",
                 HUE=dict(research=red, building=orange, upstream=yellow, panel=red, now=orange,
                          attn=orange, mlp=orange, loop=red, probe=yellow, result=orange2),
-                DOTS=[red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2],
+                DOTS=[red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2], LIGHTS=[red2, orange2, yellow2],
                 PROJECTS=[red2, orange2, yellow2])
 
 
@@ -50,7 +50,7 @@ theme(dark, False)
 
 # ── content ────────────────────────────────────────────────────────────────
 PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
-    ("h", "jan@github", "panel"),
+    ("h", "johann@github", "panel"),
     ("k", "Role", "ML Researcher / SWE"),
     ("k", "OS", "Arch Linux"),
     ("k", "WM", "Hyprland"),
@@ -314,8 +314,8 @@ def hero():
     fs, lh, pad = (12.5, 21, 15) if PHONE else (15, 23.25, 24)
     adv = fs * .6
     px, right = W - pad - COLS * adv, W - pad
-    top = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{DIM}"/>' for i in range(3)]
-    top += [T(W / 2, 21, "jan@github: ~", MUTED, 12, anchor="middle"), f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
+    top = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{c}"/>' for i, c in enumerate(LIGHTS)]
+    top += [T(W / 2, 21, "johann@github: ~", MUTED, 12, anchor="middle"), f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
     o, y, hue = [], BAR + pad + fs, None
     for kind, *row in PANEL:
         if kind == "s":
@@ -341,12 +341,12 @@ def hero():
         z = .85
         o.append(f'<path d="M{pad},{y + 20:.1f}H{right}" stroke="{EDGE}"/>'
                  f'<g transform="translate({W / 2 - 184 * z:.1f},{y + 42:.1f}) scale({z})">{diagram()}</g>')
-        return svg(W, y + 42 + DIAG_H * z + pad, top + o, "Jan Kirin: profile card and looped transformer diagram", defs=STYLE)
+        return svg(W, y + 42 + DIAG_H * z + pad, top + o, "Johann Kirin: profile card and looped transformer diagram", defs=STYLE)
     inner = max(y - BAR - pad, DIAG_H)
     o = top + [f'<g transform="translate(0,{(inner - (y - BAR - pad)) / 2:.1f})">{"".join(o)}</g>']
     ox, oy = (pad + px - 30) / 2 - 182, BAR + pad + (inner - DIAG_H) / 2
     o.append(f'<g transform="translate({ox:.1f},{oy:.1f})">{diagram()}</g>')
-    return svg(W, BAR + pad + inner + pad, o, "Jan Kirin: looped transformer diagram and profile card", defs=STYLE)
+    return svg(W, BAR + pad + inner + pad, o, "Johann Kirin: looped transformer diagram and profile card", defs=STYLE)
 
 
 # ── upstream: merged pull requests per project, from live data ─────────────
