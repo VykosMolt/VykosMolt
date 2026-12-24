@@ -4,6 +4,7 @@
     python3 assets/make_card.py            hero, banners, pills, cards; stamps ?v= into README
     python3 assets/make_card.py upstream   merged-PR chart from live data (needs an authenticated gh)
 """
+import base64
 import hashlib
 import re
 import subprocess
@@ -16,16 +17,18 @@ from xml.sax.saxutils import escape
 HERE = Path(__file__).parent
 USER = "VykosMolt"
 
-BG, EDGE, DIM, MUTED, SOFT, FG = "#0d1117", "#30363d", "#484f58", "#8b949e", "#b1bac4", "#e6edf3"
-HUE = dict(red="#ff7b72", orange="#f0883e", amber="#e3b341", green="#56d364",
-           cyan="#39c5cf", blue="#58a6ff", purple="#bc8cff", pink="#f778ba")
+BG, EDGE, DIM, MUTED, SOFT, FG = "#0f0e0e", "#322e2e", "#544d4d", "#a19997", "#bdb6b3", "#ece7e4"
+RED, YELLOW = "#ea5549", "#f0c419"  # yellow is only for the probe and the results
+HUE = dict(research=RED, building=RED, upstream=RED, panel=RED, pill=RED, loop=RED,
+           probe=YELLOW, result=YELLOW, other=MUTED, off=MUTED, net=SOFT)
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 W = 846     # README column on the profile page
 PAIR = 412  # two of these and the space between them fit W
+FULL = 2 * PAIR + 4
 
 # ── content ────────────────────────────────────────────────────────────────
 PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
-    ("h", "jan@github", "amber"),
+    ("h", "jan@github", "panel"),
     ("k", "Role", "ML Researcher / SWE"),
     ("k", "OS", "Arch Linux"),
     ("k", "WM", "Hyprland"),
@@ -35,65 +38,66 @@ PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
     ("c", "Interpretability"),
     ("c", "Agent learning"),
     ("s",),
-    ("h", "Now", "green"),
+    ("h", "Now", "panel"),
     ("k", "Learning", "Rust"),
-    ("k", "Interest", "Sleeper loopers"),
-    ("s",),
-    ("h", "Contact", "blue"),
-    ("k", "Email", "vykos@tutamail.com"),
-    ("k", "LinkedIn", "jan-kirin"),
-    ("k", "Scholar", "JDFRr8sAAAAJ"),
-    ("k", "arXiv", "Jan Kirin"),
+    ("k", "Looking into", "Blood and Rattle"),
+    ("c", "two new systems languages"),
+    ("k", "Reading about", "Sleeper loopers"),
+    ("c", "looped models that sleep"),
 ]
 
 BANNERS = {  # name: (hue, note)
-    "research": ("cyan", "looped language models · reading vs. controlling"),
-    "building": ("green", "outside research"),
-    "upstream": ("blue", "patches sent where the code lives"),
-    "stats": ("purple", "regenerated daily"),
-    "archive": ("orange", "finished or parked"),
+    "research": ("research", "looped language models · reading vs. controlling"),
+    "building": ("building", "outside research"),
+    "upstream": ("upstream", "patches sent where the code lives"),
 }
 
 PILLS = {  # name: (label, hue)
-    "email": ("Email", "amber"),
-    "linkedin": ("LinkedIn", "blue"),
-    "scholar": ("Google Scholar", "green"),
-    "arxiv": ("arXiv", "red"),
+    "email": ("Email", "pill"),
+    "linkedin": ("LinkedIn", "pill"),
+    "scholar": ("Google Scholar", "pill"),
+    "arxiv": ("arXiv", "pill"),
+    "hf": ("Hugging Face", "pill"),
 }
 
-PY, KT = ("Python", "#3572A5"), ("Kotlin", "#A97BFF")
-CARDS = {  # name: (width, hue, kicker, right, title, text); right is a string or (language, colour)
-    "opi": (PAIR, "amber", "PAPER", "arXiv:2607.18553",
-            "Operational Proto-Introspection in Looped Language Models",
-            "While a looped model is still reasoning, can you tell whether its answer will be "
-            "right? To some extent, from its hidden states. Using that to get better answers "
-            "didn't work."),
-    "blt": (PAIR, "cyan", "CODE", PY,
-            "Operational-Proto-Introspection",
-            "The probes, the experiments and all result files behind the paper."),
-    "rpe": (PAIR, "amber", "PAPER", "arXiv:2604.09870",
-            "Reading Human Preference from Looped Transformer Internal States",
-            "Can a small probe on a frozen model tell which of two replies a person preferred? "
-            "Yes, but only about 6 times out of 10. Version 1 said 95%, which was wrong."),
-    "hse": (PAIR, "cyan", "CODE", PY,
-            "Hidden-State-Evaluator",
-            "The scripts, scores and probe weights behind version 3 of the paper, and the "
-            "original code."),
-    "jlens": (2 * PAIR + 4, "cyan", "CODE + PAPER", PY,
-              "JLens-Ouro",
-              "Anthropic's Jacobian lens against the logit lens in Ouro-2.6B, a model that runs its "
-              "layers four times. It sees more on the last pass and less on the first three, because "
-              "of what it aims at."),
-    "pluton": (2 * PAIR + 4, "green", "APP", KT,
-               "Pluton",
-               "Learn French with Pluton the black cat, from A1 to C1. Ten-minute sessions with "
-               "over 7,300 cards, a 20,000-word dictionary, verb tables and dictation. It runs in "
-               "the browser and your progress stays on your device."),
-    "books": (2 * PAIR + 4, "green", "BOOKS", ("HTML", "#e34c26"),
-              "Picture books",
-              "Four interactive picture books about transformers, iteration, general relativity and "
-              "string theory. The figures are calculated in your browser while you read."),
+# text links are always GitHub blue, so these are pictures too
+LINKS = {"paper": "paper", "code": "code and results"} | {n: n for n in (
+    "odysseus", "winget-pkgs", "heym", "nixpkgs", "PeaZip", "profiler-machine")}
+
+CARDS = {  # name: (hue, kicker, right, title, text)
+    "weights": ("research", "WEIGHTS", "Hugging Face", "Ouro-2.6B-RLTT",
+                "The looped language model behind Operational Proto-Introspection. Open to download.", FULL, 96),
+    "pluton": ("building", "APP", "Kotlin", "Pluton",
+               "Learn French with a black cat, from A1 to C1. Runs in the browser, and your "
+               "progress stays on your device."),
+    "dotfiles": ("building", "CONFIG", "Lua", "dotfiles",
+                 "My Hyprland desktop, and the older setups before it."),
 }
+
+# name: (kicker, right, title, text, chart); chart is (caption, rows, chance, chance label), a row is (label, percent, hue, struck out)
+PAPERS = {
+    "opi": ("PAPER", "arXiv:2607.18553", "Operational Proto-Introspection in Looped Language Models",
+            "Before a looped model has stated its answer, a probe on its hidden states can partly tell "
+            "whether it will be right. How good a finished answer is becomes readable mostly with the "
+            "second loop. Steering the model with any of this didn't work.",
+            ("a probe picks the best answer, early layer",
+             [("loop 1", 40.3, "result", False), ("loop 2", 56.1, "result", False),
+              ("loop 3", 62.7, "result", False), ("loop 4", 61.4, "result", False)], 28.2, "chance")),
+    "rpe": ("PAPER", "arXiv:2604.09870", "Reading Human Preference from Looped Transformer Internal States",
+            "Can a small probe on a frozen model tell which of two replies a person preferred? Yes, but "
+            "only a little. Version 1 said 95%, because the better reply was always shown first. The "
+            "corrected number is 65%.",
+            ("the evaluator picks the preferred reply",
+             [("version 1", 95.2, "off", True), ("version 3", 64.7, "result", False)], 50, "coin flip")),
+    "jlens": ("PAPER", "manuscript", "J-Lens in Ouro",
+              "A lens shows which words a model is heading for halfway through. On the last of Ouro's four "
+              "passes, Anthropic's J-Lens finds the unspoken step of a question far more often than the "
+              "usual logit lens. On the first three passes the same lens is worse.",
+              ("the lens finds the unspoken step, last pass",
+               [("J-Lens", 37.9, "result", False), ("logit lens", 14.4, "other", False)], None, "")),
+}
+
+BOOKS = ["again", "free-fall", "red-thread", "quintic"]
 
 
 # ── primitives ─────────────────────────────────────────────────────────────
@@ -136,28 +140,75 @@ def pill(label, hue):
             f'<circle cx="17" cy="15" r="4.5" fill="{c}"/>{T(30, 19.5, label, FG, 13, bold=True)}</svg>\n')
 
 
-def card(width, hue, kicker, right, title, text, lines):
-    """`lines` is the title+text line budget, shared by cards that sit side by side."""
-    c = HUE[hue]
-    title = textwrap.wrap(title, int((width - 40) / 8.4))
-    text = textwrap.wrap(text, int((width - 40) / 7.2))
-    assert len(title) + len(text) <= lines, f"{kicker} {title[0]}: {len(title) + len(text)} lines > {lines}"
-    o = [f'<rect x="1" y="12" width="3" height="{40 + lines * 18}" rx="1.5" fill="{c}"/>',
-         T(20, 27, kicker, c, 11, bold=True)]
-    if isinstance(right, tuple):
-        o += [T(width - 20, 27, right[0], MUTED, 11, anchor="end"),
-              f'<circle cx="{width - 30 - len(right[0]) * 6.6:.1f}" cy="23" r="4" fill="{right[1]}"/>']
-    else:
-        o.append(T(width - 20, 27, right, MUTED, 11, anchor="end"))
-    y = 52
-    for s in title:
+def link(label):
+    w = 28 + len(label) * 7.2
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="26" viewBox="0 0 {w:.0f} 26" '
+            f'role="img" aria-label="{escape(label)}" font-family="{FONT}">'
+            f'<rect x=".5" y=".5" width="{w - 1:.0f}" height="25" rx="12.5" fill="{BG}" stroke="{DIM}"/>'
+            f'{T(w / 2, 17, label, SOFT, 12, anchor="middle")}</svg>\n')
+
+
+def head(c, kicker, right, width):
+    o = [T(20, 27, kicker, c, 11, bold=True)]
+    return o + [T(width - 20, 27, right, MUTED, 11, anchor="end")]
+
+
+def words(title, text, width):
+    """Title and text from y=52 on; returns them and the y below."""
+    o, y = [], 52
+    for s in textwrap.wrap(title, int(width / 8.4)):
         o.append(T(20, y, s, FG, 14, bold=True))
         y += 19
     y += 3
-    for s in text:
+    for s in textwrap.wrap(text, int(width / 7.2)):
         o.append(T(20, y, s, SOFT, 12))
         y += 18
-    return svg(width, 64 + lines * 18, o, " ".join(title), glow=c)
+    return o, y
+
+
+def card(hue, kicker, right, title, text, w=PAIR, h=136):
+    c = HUE[hue]
+    o, y = words(title, text, w - 40)
+    assert y <= h - 2, f"{title}: too long"
+    return svg(w, h, [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, kicker, right, w), *o], title, glow=c)
+
+
+def paper(kicker, right, title, text, chart):
+    """The finding in words on the left, its numbers on the right."""
+    c, h, x0, x1 = HUE["research"], 176, 596, FULL - 74
+    o, y = words(title, text, 440)
+    assert y <= h - 2, f"{title}: too long"
+    caption, rows, chance, label = chart
+    o += [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, kicker, right, FULL),
+          f'<path d="M486,48V{h - 18}" stroke="{EDGE}"/>', T(506, 58, caption, MUTED, 10.5)]
+    top, step = 76, 21 if len(rows) > 2 else 30
+    bottom = top + (len(rows) - 1) * step + 14
+    for i, (name, v, hue, struck) in enumerate(rows):
+        y, col, w = top + i * step, HUE[hue], (x1 - x0) * v / 100
+        o += [T(506, y + 11, name, SOFT, 12), f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="14" rx="3" fill="{EDGE}" fill-opacity=".4"/>']
+        o.append(f'<rect x="{x0 + .5}" y="{y + .5}" width="{w - 1:.1f}" height="13" rx="3" fill="{col}" fill-opacity="{".12" if struck else ".9"}"'
+                 + (f' stroke="{col}" stroke-dasharray="3 3"/>' if struck else "/>"))
+        n = f"{v:.0f}%"
+        o.append(T(FULL - 20, y + 12, n, MUTED if struck else FG, 13, bold=not struck, anchor="end"))
+        if struck:
+            o.append(f'<path d="M{FULL - 21 - len(n) * 7.8:.1f},{y + 7.5}H{FULL - 19}" stroke="{col}" stroke-width="1.5"/>')
+    if chance:
+        x = x0 + (x1 - x0) * chance / 100
+        o += [f'<path d="M{x:.1f},{top - 4}V{bottom + 5}" stroke="{FG}" stroke-dasharray="2 3" stroke-opacity=".8"/>',
+              T(x, bottom + 17, label, MUTED, 10.5, anchor="middle")]
+    return svg(FULL, h, o, title, glow=c)
+
+
+def books():
+    c, h, w = HUE["building"], 268, 184
+    o = [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, "BOOKS", "HTML", FULL),
+         *words("Picture books", "Transformers, iteration, general relativity and string theory. The figures are calculated "
+                "in your browser while you read.", FULL - 40)[0]]
+    for i, name in enumerate(BOOKS):
+        x, jpg = 20 + i * (w + 17.3), base64.b64encode((HERE / "books" / f"{name}.jpg").read_bytes()).decode()
+        o += [f'<clipPath id="b{i}"><rect x="{x:.1f}" y="106" width="{w}" height="138" rx="5"/></clipPath>',
+              f'<image x="{x:.1f}" y="106" width="{w}" height="138" preserveAspectRatio="xMidYMid slice" clip-path="url(#b{i})" href="data:image/jpeg;base64,{jpg}"/>']
+    return svg(FULL, h, o, "Picture books", glow=c)
 
 
 # ── hero: looped-transformer diagram + fetch panel ─────────────────────────
@@ -185,7 +236,7 @@ def diagram():
         return (line(f"M{cx},{y0}H74Q62,{y0} 62,{y0 + 12}V{y1 - 12}Q62,{y1} 74,{y1}H{cx - 12}", DIM)
                 + tip(cx - 10, y1, "r", DIM))
 
-    pink, loop = HUE["pink"], f"V396H{lx - 12}Q{lx},396 {lx},384V114Q{lx},102 {lx - 12},102"
+    pink, loop = HUE["loop"], f"V396H{lx - 12}Q{lx},396 {lx},384V114Q{lx},102 {lx - 12},102"
     return "".join([
         f'<rect x="46" y="124" width="208" height="214" rx="10" fill="none" stroke="{DIM}" stroke-dasharray="3 5"/>',
         T(246, 142, "shared weights", MUTED, 10.5, anchor="end"),
@@ -200,17 +251,17 @@ def diagram():
         f'<g class="dot"><circle r="9" fill="{pink}" fill-opacity=".3"/><circle r="4" fill="#fff"/>'
         f'<animateMotion dur="6s" repeatCount="indefinite" path="M{cx},102{loop}Z"/></g>',
         # probe tap
-        line(f"M{cx - 5},362H99", HUE["amber"]), tip(92, 362, "l", HUE["amber"]),
-        box(347, "probe", "amber", "g g3", x=20, w=72, h=30),
+        line(f"M{cx - 5},362H99", HUE["probe"]), tip(92, 362, "l", HUE["probe"]),
+        box(347, "probe", "probe", "g g3", x=20, w=72, h=30),
         # layers
-        T(cx, 14, "tokens", HUE["green"], 13, anchor="middle"),
-        box(46, "embed", "blue"),
-        box(152, "norm → attn", "cyan", "g g1"), add(208),
-        box(242, "norm → mlp", "green", "g g2"), add(298),
+        T(cx, 14, "tokens", HUE["net"], 13, anchor="middle"),
+        box(46, "embed", "net"),
+        box(152, "norm → attn", "net", "g g1"), add(208),
+        box(242, "norm → mlp", "net", "g g2"), add(298),
         f'<circle cx="{cx}" cy="102" r="3.5" fill="{pink}"/><circle cx="{cx}" cy="396" r="3.5" fill="{pink}"/>',
         f'<circle cx="{cx}" cy="362" r="4" fill="{FG}"/>', T(cx + 12, 366, "h", FG, 13), T(cx + 20.5, 370, "k", FG, 10),
-        box(428, "unembed", "blue"),
-        T(cx, 503, "logits", HUE["green"], 13, anchor="middle"),
+        box(428, "unembed", "net"),
+        T(cx, 503, "logits", HUE["net"], 13, anchor="middle"),
     ])
 
 
@@ -229,7 +280,7 @@ ADV = FS * 0.6
 
 def hero():
     px, right = W - PAD - COLS * ADV, W - PAD
-    o = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{HUE[h]}"/>' for i, h in enumerate(("red", "amber", "green"))]
+    o = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{DIM}"/>' for i in range(3)]
     o += [T(W / 2, 21, "jan@github: ~", MUTED, 12, anchor="middle"),
           f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
     o, top = [], o
@@ -253,9 +304,7 @@ def hero():
         else:
             o.append(T(right, y, row[0], FG, FS, anchor="end"))
         y += LH
-    y += LH * 0.5 - FS
-    o += [f'<rect x="{px + 36 * i:.1f}" y="{y:.1f}" width="30" height="14" rx="3" fill="{c}"/>'
-          for i, c in enumerate(HUE.values())]
+    y -= LH + 14 - FS * .3
     inner = max(y + 14 - BAR - PAD, DIAG_H)
     o = top + [f'<g transform="translate(0,{(inner - (y + 14 - BAR - PAD)) / 2:.1f})">{"".join(o)}</g>']
     ox, oy = (PAD + px - 30) / 2 - 182, BAR + PAD + (inner - DIAG_H) / 2
@@ -279,17 +328,17 @@ def upstream():
     n_open = sum(s == "OPEN" for s, _ in prs)
     total, top = sum(merged.values()), merged.most_common()
     x0, x1 = 240, W - 70
-    o = [T(24, 42, str(total), HUE["blue"], 28, bold=True),
+    o = [T(24, 42, str(total), HUE["upstream"], 28, bold=True),
          T(36 + len(str(total)) * 16.8, 40, "pull requests merged upstream", FG, 14),
          T(W - 24, 40, f"{len(top)} projects · {n_open} more open", MUTED, 12, anchor="end")]
     for i, (repo, n) in enumerate(top):
-        y, c = 78 + i * 27, list(HUE.values())[(5 + i) % 8]
+        y, c = 78 + i * 27, HUE["upstream"]
         owner, name = repo.split("/")
         o += [T(24, y, owner + "/", MUTED, 13), T(24 + (len(owner) + 1) * 7.8, y, name, FG, 13),
               f'<rect x="{x0}" y="{y - 10}" width="{x1 - x0}" height="12" rx="6" fill="{EDGE}" fill-opacity=".5"/>',
               f'<rect x="{x0}" y="{y - 10}" width="{max(12, (x1 - x0) * n / top[0][1]):.1f}" height="12" rx="6" fill="{c}"/>',
               T(W - 24, y, str(n), FG, 13, bold=True, anchor="end")]
-    return svg(W, 78 + len(top) * 27, o, f"{total} pull requests merged upstream", glow=HUE["blue"])
+    return svg(W, 78 + len(top) * 27, o, f"{total} pull requests merged upstream", glow=HUE["upstream"])
 
 
 if __name__ == "__main__":
@@ -299,7 +348,10 @@ if __name__ == "__main__":
     files = {"hero.svg": hero()}
     files |= {f"h-{n}.svg": banner(n, *v) for n, v in BANNERS.items()}
     files |= {f"pill-{n}.svg": pill(*v) for n, v in PILLS.items()}
-    files |= {f"c-{n}.svg": card(*v, lines=6 if v[0] == PAIR else 4) for n, v in CARDS.items()}
+    files |= {f"l-{n}.svg": link(v) for n, v in LINKS.items()}
+    files |= {f"c-{n}.svg": card(*v) for n, v in CARDS.items()}
+    files |= {f"c-{n}.svg": paper(*v) for n, v in PAPERS.items()}
+    files["c-books.svg"] = books()
     # GitHub's image proxy caches by URL, so stamp each file's content hash into the README.
     readme = HERE.parent / "README.md"
     txt = readme.read_text()
