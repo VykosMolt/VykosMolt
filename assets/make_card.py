@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the profile README's SVGs.
 
-    python3 assets/make_card.py            hero, banners, pills, cards; stamps ?v= into README
+    python3 assets/make_card.py            everything but the chart below; stamps ?v= into README
     python3 assets/make_card.py upstream   merged-PR chart from live data (needs an authenticated gh)
 """
 import base64
@@ -16,28 +16,37 @@ from xml.sax.saxutils import escape
 
 HERE = Path(__file__).parent
 USER = "VykosMolt"
-
-
-
-def theme(name, red, yellow, probe, wash=None, **grey):
-    """Make a theme's colours the current ones; yellow is only for the probe and the results."""
-    hue = dict.fromkeys(("research", "building", "upstream", "panel", "pill", "loop"), red)
-    hue |= dict(result=yellow, probe=probe, other=grey["MUTED"], off=grey["MUTED"], net=grey["SOFT"])
-    globals().update(grey, HUE=hue, THEME=name, WASH=wash)
-
-
-THEMES = [  # file name ending, red, yellow, yellow for text and lines, glow if not red (pink on white), greys
-    dict(name="-light", red="#bf3328", yellow="#e8b008", probe="#8a6500", wash="#c9a24a", BG="#fdfbf9", EDGE="#dfd7d2",
-         DIM="#b5aaa5", MUTED="#6b615d", SOFT="#463e3b", FG="#1d1817"),
-    dict(name="-dark", red="#ea5549", yellow="#f0c419", probe="#f0c419", BG="#0f0e0e", EDGE="#322e2e",
-         DIM="#544d4d", MUTED="#a19997", SOFT="#bdb6b3", FG="#ece7e4"),
-]
-for t in THEMES:
-    theme(**t)
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
-W = 846     # README column on the profile page
-PAIR = 412  # two of these and the space between them fit W
-FULL = 2 * PAIR + 4
+
+
+def dark():
+    red, orange, yellow, purple, pink = "#f85149", "#f0883e", "#e3b341", "#ab7df8", "#f778ba"
+    return dict(BG="#0d1117", EDGE="#30363d", DIM="#484f58", MUTED="#9198a1", SOFT="#b7bfc8", FG="#f0f6fc",
+                HUE=dict(research=purple, building=pink, upstream=orange, panel=purple, now=pink,
+                         attn=pink, mlp=orange, loop=purple, probe=yellow, result=orange),
+                DOTS=[purple, pink, red, orange, yellow], LOOPS=[purple, pink, orange, yellow],
+                PROJECTS=[purple, pink, red, orange, yellow])
+
+
+def light():
+    red, orange, yellow = "#cf222e", "#bc4c00", "#9a6700"  # dark enough for text on white
+    red2, orange2, amber2, yellow2 = "#e5534b", "#ec7a35", "#e6932a", "#e0ac1f"  # bars
+    return dict(BG="#ffffff", EDGE="#d1d9e0", DIM="#afb8c1", MUTED="#59636e", SOFT="#424a53", FG="#1f2328",
+                HUE=dict(research=red, building=orange, upstream=yellow, panel=red, now=orange,
+                         attn=orange, mlp=orange, loop=red, probe=yellow, result=orange2),
+                DOTS=[red, red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2],
+                PROJECTS=[red2, orange2, yellow2])
+
+
+def theme(colours, phone):
+    """Make one theme and size the current one. Greys and backgrounds are GitHub's."""
+    globals().update(colours(), THEME=colours.__name__, PHONE=phone)
+    HUE.update(other=DIM, off=MUTED, io=SOFT)
+    # W: README column on the profile page; two PAIRs and the space between them fit it
+    globals().update(dict(W=360, PAIR=360, FULL=360) if phone else dict(W=846, PAIR=412, FULL=828))
+
+
+theme(dark, False)
 
 # ── content ────────────────────────────────────────────────────────────────
 PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
@@ -51,7 +60,7 @@ PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
     ("c", "Interpretability"),
     ("c", "Agent learning"),
     ("s",),
-    ("h", "Now", "panel"),
+    ("h", "Now", "now"),
     ("k", "Learning", "Rust"),
     ("k", "Looking into", "Blood and Rattle"),
     ("c", "two new systems languages"),
@@ -65,12 +74,12 @@ BANNERS = {  # name: (hue, note)
     "upstream": ("upstream", "patches sent where the code lives"),
 }
 
-PILLS = {  # name: (label, hue)
-    "email": ("Email", "pill"),
-    "linkedin": ("LinkedIn", "pill"),
-    "scholar": ("Google Scholar", "pill"),
-    "arxiv": ("arXiv", "pill"),
-    "hf": ("Hugging Face", "pill"),
+PILLS = {
+    "email": "Email",
+    "linkedin": "LinkedIn",
+    "scholar": "Google Scholar",
+    "arxiv": "arXiv",
+    "hf": "Hugging Face",
 }
 
 # text links are always GitHub blue, so these are pictures too
@@ -79,7 +88,7 @@ LINKS = {"paper": "paper", "code": "code and results"} | {n: n for n in (
 
 CARDS = {  # name: (hue, kicker, right, title, text)
     "weights": ("research", "WEIGHTS", "Hugging Face", "Ouro-2.6B-RLTT",
-                "The looped language model behind Operational Proto-Introspection. Open to download.", FULL, 96),
+                "The looped language model behind Operational Proto-Introspection. Open to download.", True),
     "pluton": ("building", "APP", "Kotlin", "Pluton",
                "Learn French with a black cat, from A1 to C1. Runs in the browser, and your "
                "progress stays on your device."),
@@ -122,107 +131,118 @@ def T(x, y, s, fill, fs=13, bold=False, anchor=None):
             f'textLength="{len(s) * fs * 0.6:.1f}">{escape(s)}</text>')
 
 
-def svg(w, h, body, label, glow=None, defs=""):
-    """Dark rounded frame; `glow` washes a hue in from the left edge."""
-    wash = ""
-    if glow:
-        glow = WASH or glow
-        defs += (f'<linearGradient id="w"><stop offset="0" stop-color="{glow}" stop-opacity=".16"/>'
-                 f'<stop offset=".7" stop-color="{glow}" stop-opacity="0"/></linearGradient>')
-        wash = f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="7" fill="url(#w)"/>'
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h:.0f}" '
-            f'viewBox="0 0 {w} {h:.0f}" role="img" aria-label="{escape(label)}" font-family="{FONT}">'
-            f'<defs>{defs}</defs>'
-            f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1:.0f}" rx="8" fill="{BG}" stroke="{EDGE}"/>'
-            f'{wash}{"".join(body)}</svg>\n')
+def svg(w, h, body, label, defs="", frame=6):
+    """See-through, with GitHub's own border; `frame` is the corner radius, 0 for no border."""
+    box = f'<rect x=".5" y=".5" width="{w - 1:.0f}" height="{h - 1:.0f}" rx="{frame}" fill="none" stroke="{EDGE}"/>' if frame else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" '
+            f'viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="{escape(label)}" font-family="{FONT}">'
+            f'<defs>{defs}</defs>{box}{"".join(body)}</svg>\n')
+
+
+def bar(x, y, width, share, colour):
+    return (f'<rect x="{x}" y="{y}" width="{width}" height="14" rx="3" fill="{EDGE}" fill-opacity=".45"/>'
+            f'<rect x="{x}" y="{y}" width="{width * share:.1f}" height="14" rx="3" fill="{colour}"/>')
+
+
+def squares(x, y, width, n, most, colour):
+    """One square per pull request, like the contribution graph."""
+    step = width / most  # ponytail: squares get tiny past ~100 merged in one project; group them then
+    size = min(step * .84, 12)
+    return "".join(f'<rect x="{x + i * step:.1f}" y="{y}" width="{size:.1f}" height="{size:.1f}" rx="{size / 7:.1f}" '
+                   + (f'fill="{colour}"/>' if i < n else f'fill="{EDGE}" fill-opacity=".55"/>') for i in range(most))
 
 
 def banner(name, hue, note):
-    c = HUE[hue]
-    return svg(W, 46, [
-        f'<rect x="16" y="13" width="4" height="20" rx="2" fill="{c}"/>',
-        T(30, 29, f"~/{name}", c, 17, bold=True),
-        T(W - 18, 28, note, MUTED, 12, anchor="end"),
-    ], name, glow=c)
+    o = [f'<rect x="1" y="9" width="4" height="22" rx="2" fill="{HUE[hue]}"/>', T(16, 27, name.capitalize(), FG, 20, bold=True),
+         f'<path d="M0,43.5H{W}" stroke="{EDGE}"/>']
+    if not PHONE:
+        o.append(T(W - 2, 26, note, MUTED, 12, anchor="end"))
+    return svg(W, 44, o, name, frame=0)
 
 
-def pill(label, hue):
-    c, w = HUE[hue], 46 + len(label) * 7.8
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="30" viewBox="0 0 {w:.0f} 30" '
-            f'role="img" aria-label="{escape(label)}" font-family="{FONT}">'
-            f'<rect x=".5" y=".5" width="{w - 1:.0f}" height="29" rx="14.5" fill="{BG}" stroke="{c}" stroke-opacity=".6"/>'
-            f'<circle cx="17" cy="15" r="4.5" fill="{c}"/>{T(30, 19.5, label, FG, 13, bold=True)}</svg>\n')
+def pill(label, dot):
+    return svg(46 + len(label) * 7.8, 30, [f'<circle cx="17" cy="15" r="4.5" fill="{dot}"/>',
+                                           T(30, 19.5, label, FG, 13, bold=True)], label, frame=14.5)
 
 
 def link(label):
     w = 28 + len(label) * 7.2
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="26" viewBox="0 0 {w:.0f} 26" '
-            f'role="img" aria-label="{escape(label)}" font-family="{FONT}">'
-            f'<rect x=".5" y=".5" width="{w - 1:.0f}" height="25" rx="12.5" fill="{BG}" stroke="{DIM}"/>'
-            f'{T(w / 2, 17, label, SOFT, 12, anchor="middle")}</svg>\n')
-
-
-def head(c, kicker, right, width):
-    o = [T(20, 27, kicker, c, 11, bold=True)]
-    return o + [T(width - 20, 27, right, MUTED, 11, anchor="end")]
+    return svg(w, 26, [T(w / 2, 17, label, SOFT, 12, anchor="middle")], label, frame=12.5)
 
 
 def words(title, text, width):
     """Title and text from y=52 on; returns them and the y below."""
+    big, small = (15, 13) if PHONE else (14, 12)
     o, y = [], 52
-    for s in textwrap.wrap(title, int(width / 8.4)):
-        o.append(T(20, y, s, FG, 14, bold=True))
-        y += 19
+    for s in textwrap.wrap(title, int(width / big / .6)):
+        o.append(T(20, y, s, FG, big, bold=True))
+        y += big + 5
     y += 3
-    for s in textwrap.wrap(text, int(width / 7.2)):
-        o.append(T(20, y, s, SOFT, 12))
-        y += 18
+    for s in textwrap.wrap(text, int(width / small / .6)):
+        o.append(T(20, y, s, SOFT, small))
+        y += small + 6
     return o, y
 
 
-def card(hue, kicker, right, title, text, w=PAIR, h=136):
+def box(w, h, hue, kicker, right, title, body):
     c = HUE[hue]
+    return svg(w, h, [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', T(20, 27, kicker, c, 11, bold=True),
+                      T(w - 20, 27, right, MUTED, 11, anchor="end"), *body], title)
+
+
+def card(hue, kicker, right, title, text, full=False):
+    w = FULL if full else PAIR
     o, y = words(title, text, w - 40)
+    h = y + 4 if PHONE or full else 136
     assert y <= h - 2, f"{title}: too long"
-    return svg(w, h, [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, kicker, right, w), *o], title, glow=c)
+    return box(w, h, hue, kicker, right, title, o)
 
 
 def paper(kicker, right, title, text, chart):
-    """The finding in words on the left, its numbers on the right."""
-    c, h, x0, x1 = HUE["research"], 176, 596, FULL - 74
-    o, y = words(title, text, 440)
-    assert y <= h - 2, f"{title}: too long"
+    """The finding in words, its numbers beside it, or below it on a phone."""
+    o, y = words(title, text, FULL - 40 if PHONE else 440)
     caption, rows, chance, label = chart
-    o += [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, kicker, right, FULL),
-          f'<path d="M486,48V{h - 18}" stroke="{EDGE}"/>', T(506, 58, caption, MUTED, 10.5)]
-    top, step = 76, 21 if len(rows) > 2 else 30
+    step = 21 if len(rows) > 2 else 30
+    if PHONE:
+        x, x0, x1, top, fs = 20, 112, 292, y + 32, 12
+        o.append(f'<path d="M20,{y - 4}H{FULL - 20}" stroke="{EDGE}"/>')
+    else:
+        x, x0, x1, top, fs = 506, 596, FULL - 74, 76, 10.5
+        o.append(f'<path d="M486,48V158" stroke="{EDGE}"/>')
     bottom = top + (len(rows) - 1) * step + 14
+    h = bottom + (32 if chance else 18) if PHONE else 176
+    assert y <= h - 2, f"{title}: too long"
+    o.append(T(x, top - 18 + 2 * PHONE, caption, MUTED, fs))
     for i, (name, v, hue, struck) in enumerate(rows):
-        y, col, w = top + i * step, HUE[hue], (x1 - x0) * v / 100
-        o += [T(506, y + 11, name, SOFT, 12), f'<rect x="{x0}" y="{y}" width="{x1 - x0}" height="14" rx="3" fill="{EDGE}" fill-opacity=".4"/>']
-        o.append(f'<rect x="{x0 + .5}" y="{y + .5}" width="{w - 1:.1f}" height="13" rx="3" fill="{col}" fill-opacity="{".12" if struck else ".9"}"'
-                 + (f' stroke="{col}" stroke-dasharray="3 3"/>' if struck else "/>"))
-        n = f"{v:.0f}%"
-        o.append(T(FULL - 20, y + 12, n, MUTED if struck else FG, 13, bold=not struck, anchor="end"))
+        y, n = top + i * step, f"{v:.0f}%"
+        o.append(T(x, y + 11, name, SOFT, 12))
         if struck:
-            o.append(f'<path d="M{FULL - 21 - len(n) * 7.8:.1f},{y + 7.5}H{FULL - 19}" stroke="{col}" stroke-width="1.5"/>')
+            o += [f'<rect x="{x0 + .5}" y="{y + .5}" width="{(x1 - x0) * v / 100 - 1:.1f}" height="13" rx="3" fill="{MUTED}" '
+                  f'fill-opacity=".1" stroke="{MUTED}" stroke-dasharray="3 3"/>', T(FULL - 20, y + 12, n, MUTED, 13, anchor="end"),
+                  f'<path d="M{FULL - 21 - len(n) * 7.8:.1f},{y + 7.5}H{FULL - 19}" stroke="{MUTED}" stroke-width="1.5"/>']
+        else:
+            o += [bar(x0, y, x1 - x0, v / 100, LOOPS[i] if len(rows) == len(LOOPS) else HUE[hue]),
+                  T(FULL - 20, y + 12, n, FG, 13, bold=True, anchor="end")]
     if chance:
         x = x0 + (x1 - x0) * chance / 100
         o += [f'<path d="M{x:.1f},{top - 4}V{bottom + 5}" stroke="{FG}" stroke-dasharray="2 3" stroke-opacity=".8"/>',
-              T(x, bottom + 17, label, MUTED, 10.5, anchor="middle")]
-    return svg(FULL, h, o, title, glow=c)
+              T(x, bottom + 17, label, MUTED, fs, anchor="middle")]
+    return box(FULL, h, "research", kicker, right, title, o)
 
 
 def books():
-    c, h, w = HUE["building"], 268, 184
-    o = [f'<rect x="1" y="12" width="3" height="{h - 24}" rx="1.5" fill="{c}"/>', *head(c, "BOOKS", "HTML", FULL),
-         *words("Picture books", "Transformers, iteration, general relativity and string theory. The figures are calculated "
-                "in your browser while you read.", FULL - 40)[0]]
+    o, y = words("Picture books", "Transformers, iteration, general relativity and string theory. The figures are calculated "
+                 "in your browser while you read.", FULL - 40)
+    cols, gap = (2, 12) if PHONE else (4, 17.3)
+    w = (FULL - 40 - gap * (cols - 1)) / cols
+    ph, y = w * .75, y - 5
     for i, name in enumerate(BOOKS):
-        x, jpg = 20 + i * (w + 17.3), base64.b64encode((HERE / "books" / f"{name}{THEME}.jpg").read_bytes()).decode()
-        o += [f'<clipPath id="b{i}"><rect x="{x:.1f}" y="106" width="{w}" height="138" rx="5"/></clipPath>',
-              f'<image x="{x:.1f}" y="106" width="{w}" height="138" preserveAspectRatio="xMidYMid slice" clip-path="url(#b{i})" href="data:image/jpeg;base64,{jpg}"/>']
-    return svg(FULL, h, o, "Picture books", glow=c)
+        x, y0 = 20 + i % cols * (w + gap), y + i // cols * (ph + gap)
+        jpg = base64.b64encode((HERE / "books" / f"{name}-{THEME}.jpg").read_bytes()).decode()
+        o += [f'<clipPath id="b{i}"><rect x="{x:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{ph:.1f}" rx="5"/></clipPath>',
+              f'<image x="{x:.1f}" y="{y0:.1f}" width="{w:.1f}" height="{ph:.1f}" preserveAspectRatio="xMidYMid slice" '
+              f'clip-path="url(#b{i})" href="data:image/jpeg;base64,{jpg}"/>']
+    return box(FULL, round(y0 + ph + 20), "building", "BOOKS", "HTML", "Picture books", o)
 
 
 # ── hero: looped-transformer diagram + fetch panel ─────────────────────────
@@ -236,7 +256,7 @@ def diagram():
         "l": (x + 7, y - 4.5, x + 7, y + 4.5, x, y),
         "r": (x - 7, y - 4.5, x - 7, y + 4.5, x, y)}[d], c)
 
-    def box(y, label, hue, cls="", x=cx - 78, w=156, h=34):
+    def node(y, label, hue, cls="", x=cx - 78, w=156, h=34):
         c = HUE[hue]
         return (f'<rect class="{cls}" x="{x}" y="{y}" width="{w}" height="{h}" rx="6" fill="{c}" '
                 f'fill-opacity=".1" stroke="{c}" stroke-width="1.5"/>'
@@ -266,16 +286,16 @@ def diagram():
         f'<animateMotion dur="6s" repeatCount="indefinite" path="M{cx},102{loop}Z"/></g>',
         # probe tap
         line(f"M{cx - 5},362H99", HUE["probe"]), tip(92, 362, "l", HUE["probe"]),
-        box(347, "probe", "probe", "g g3", x=20, w=72, h=30),
+        node(347, "probe", "probe", "g g3", x=20, w=72, h=30),
         # layers
-        T(cx, 14, "tokens", HUE["net"], 13, anchor="middle"),
-        box(46, "embed", "net"),
-        box(152, "norm → attn", "net", "g g1"), add(208),
-        box(242, "norm → mlp", "net", "g g2"), add(298),
+        T(cx, 14, "tokens", HUE["io"], 13, anchor="middle"),
+        node(46, "embed", "io"),
+        node(152, "norm → attn", "attn", "g g1"), add(208),
+        node(242, "norm → mlp", "mlp", "g g2"), add(298),
         f'<circle cx="{cx}" cy="102" r="3.5" fill="{pink}"/><circle cx="{cx}" cy="396" r="3.5" fill="{pink}"/>',
         f'<circle cx="{cx}" cy="362" r="4" fill="{FG}"/>', T(cx + 12, 366, "h", FG, 13), T(cx + 20.5, 370, "k", FG, 10),
-        box(428, "unembed", "net"),
-        T(cx, 503, "logits", HUE["net"], 13, anchor="middle"),
+        node(428, "unembed", "io"),
+        T(cx, 503, "logits", HUE["io"], 13, anchor="middle"),
     ])
 
 
@@ -288,46 +308,50 @@ STYLE = ("<style>@media (prefers-reduced-motion:no-preference){.flow{animation:f
          "@media (prefers-reduced-motion:reduce){.dot{display:none}}"
          "@keyframes flow{to{stroke-dashoffset:-12}}" + GLOW + "</style>")
 
-FS, LH, COLS, PAD, BAR = 15, 23.25, 44, 24, 34
-ADV = FS * 0.6
+COLS, BAR = 44, 34
 
 
 def hero():
-    px, right = W - PAD - COLS * ADV, W - PAD
-    o = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{DIM}"/>' for i in range(3)]
-    o += [T(W / 2, 21, "jan@github: ~", MUTED, 12, anchor="middle"),
-          f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
-    o, top = [], o
-    y, hue = BAR + PAD + FS, None
+    fs, lh, pad = (12.5, 21, 15) if PHONE else (15, 23.25, 24)
+    adv = fs * .6
+    px, right = W - pad - COLS * adv, W - pad
+    top = [f'<circle cx="{20 + 18 * i}" cy="17" r="5.5" fill="{DIM}"/>' for i in range(3)]
+    top += [T(W / 2, 21, "jan@github: ~", MUTED, 12, anchor="middle"), f'<path d="M1,{BAR}H{W - 1}" stroke="{EDGE}"/>']
+    o, y, hue = [], BAR + pad + fs, None
     for kind, *row in PANEL:
         if kind == "s":
-            y += LH * 0.5
+            y += lh * 0.5
             continue
         if kind == "h":
             hue = HUE[row[1]]
             assert len(row[0]) + 6 <= COLS, row
-            y += LH * 0.4
-            o.append(T(px, y, row[0], hue, FS, bold=True))
-            o.append(f'<path d="M{px + (len(row[0]) + 2) * ADV:.1f},{y - FS * .34:.1f}H{right}" stroke="{EDGE}" stroke-width="1.5"/>')
+            y += lh * 0.4
+            o.append(T(px, y, row[0], hue, fs, bold=True))
+            o.append(f'<path d="M{px + (len(row[0]) + 2) * adv:.1f},{y - fs * .34:.1f}H{right}" stroke="{EDGE}" stroke-width="1.5"/>')
         elif kind == "k":
             k, v = row
             dots = COLS - len(k) - len(v) - 2
             assert dots >= 2, f"row does not fit in {COLS} cols: {k}"
-            o += [T(px, y, k, hue, FS), T(px + (len(k) + 1) * ADV, y, "." * dots, DIM, FS),
-                  T(right, y, v, FG, FS, anchor="end")]
+            o += [T(px, y, k, hue, fs), T(px + (len(k) + 1) * adv, y, "." * dots, DIM, fs),
+                  T(right, y, v, FG, fs, anchor="end")]
         else:
-            o.append(T(right, y, row[0], FG, FS, anchor="end"))
-        y += LH
-    y -= LH + 14 - FS * .3
-    inner = max(y + 14 - BAR - PAD, DIAG_H)
-    o = top + [f'<g transform="translate(0,{(inner - (y + 14 - BAR - PAD)) / 2:.1f})">{"".join(o)}</g>']
-    ox, oy = (PAD + px - 30) / 2 - 182, BAR + PAD + (inner - DIAG_H) / 2
+            o.append(T(right, y, row[0], FG, fs, anchor="end"))
+        y += lh
+    y += fs * .3 - lh  # below the last line
+    if PHONE:  # diagram under the panel
+        z = .85
+        o.append(f'<path d="M{pad},{y + 20:.1f}H{right}" stroke="{EDGE}"/>'
+                 f'<g transform="translate({W / 2 - 184 * z:.1f},{y + 42:.1f}) scale({z})">{diagram()}</g>')
+        return svg(W, y + 42 + DIAG_H * z + pad, top + o, "Jan Kirin: profile card and looped transformer diagram", defs=STYLE)
+    inner = max(y - BAR - pad, DIAG_H)
+    o = top + [f'<g transform="translate(0,{(inner - (y - BAR - pad)) / 2:.1f})">{"".join(o)}</g>']
+    ox, oy = (pad + px - 30) / 2 - 182, BAR + pad + (inner - DIAG_H) / 2
     o.append(f'<g transform="translate({ox:.1f},{oy:.1f})">{diagram()}</g>')
-    return svg(W, BAR + PAD + inner + PAD, o, "Jan Kirin: looped transformer diagram and profile card", defs=STYLE)
+    return svg(W, BAR + pad + inner + pad, o, "Jan Kirin: looped transformer diagram and profile card", defs=STYLE)
 
 
 # ── upstream: merged pull requests per project, from live data ─────────────
-def upstream():
+def merged_prs():
     q = ('query($endCursor:String){user(login:"%s"){pullRequests(first:100,after:$endCursor){'
          'nodes{state baseRepository{nameWithOwner}} pageInfo{hasNextPage endCursor}}}}' % USER)
     out = subprocess.run(
@@ -341,42 +365,48 @@ def upstream():
         raise SystemExit("no merged pull requests returned; keeping the old chart")
     n_open = sum(s == "OPEN" for s, _ in prs)
     total, top = sum(merged.values()), merged.most_common()
-    x0, x1 = 240, W - 70
-    o = [T(24, 42, str(total), HUE["upstream"], 28, bold=True),
-         T(36 + len(str(total)) * 16.8, 40, "pull requests merged upstream", FG, 14),
-         T(W - 24, 40, f"{len(top)} projects · {n_open} more open", MUTED, 12, anchor="end")]
+    return total, n_open, top
+
+
+def upstream(total, n_open, top):
+    pad = 20 if PHONE else 24
+    note = f"{len(top)} projects · {n_open} more open"
+    o = [T(pad, 42, str(total), HUE["upstream"], 28, bold=True),
+         T(pad + 12 + len(str(total)) * 16.8, 40, "pull requests merged upstream", FG, 13 if PHONE else 14),
+         T(pad, 64, note, MUTED, 12) if PHONE else T(W - pad, 40, note, MUTED, 12, anchor="end")]
+    first, step = (92, 40) if PHONE else (78, 27)
     for i, (repo, n) in enumerate(top):
-        y, c = 78 + i * 27, HUE["upstream"]
+        y, c = first + i * step, PROJECTS[min(i, len(PROJECTS) - 1)]
         owner, name = repo.split("/")
-        o += [T(24, y, owner + "/", MUTED, 13), T(24 + (len(owner) + 1) * 7.8, y, name, FG, 13),
-              f'<rect x="{x0}" y="{y - 10}" width="{x1 - x0}" height="12" rx="6" fill="{EDGE}" fill-opacity=".5"/>',
-              f'<rect x="{x0}" y="{y - 10}" width="{max(12, (x1 - x0) * n / top[0][1]):.1f}" height="12" rx="6" fill="{c}"/>',
-              T(W - 24, y, str(n), FG, 13, bold=True, anchor="end")]
-    return svg(W, 78 + len(top) * 27, o, f"{total} pull requests merged upstream", glow=HUE["upstream"])
+        o += [T(pad, y, owner + "/", MUTED, 13), T(pad + (len(owner) + 1) * 7.8, y, name, FG, 13),
+              squares(pad, y + 9, W - 2 * pad, n, top[0][1], c) if PHONE else squares(240, y - 10, W - 310, n, top[0][1], c),
+              T(W - pad, y, str(n), FG, 13, bold=True, anchor="end")]
+    return svg(W, first + len(top) * step - 6 * PHONE, o, f"{total} pull requests merged upstream")
 
 
 if __name__ == "__main__":
-    only_upstream, files = sys.argv[1:] == ["upstream"], {}
-    for t in THEMES:
-        theme(**t)
-        new = {"upstream": upstream()} if only_upstream else {"hero": hero(), "c-books": books()}
-        if not only_upstream:
-            new |= {f"h-{n}": banner(n, *v) for n, v in BANNERS.items()}
-            new |= {f"pill-{n}": pill(*v) for n, v in PILLS.items()}
-            new |= {f"l-{n}": link(v) for n, v in LINKS.items()}
-            new |= {f"c-{n}": card(*v) for n, v in CARDS.items()}
-            new |= {f"c-{n}": paper(*v) for n, v in PAPERS.items()}
-        files |= {f"{n}{THEME}.svg": s for n, s in new.items()}
-    if only_upstream:
-        for name, s in files.items():
-            (HERE / name).write_text(s)
-        sys.exit()
-    # GitHub's image proxy caches by URL, so stamp each file's content hash into the README.
+    prs = merged_prs() if sys.argv[1:] == ["upstream"] else None
+    files = {}
+    for phone in (False, True):
+        for colours in (dark, light):
+            theme(colours, phone)
+            if prs:
+                new = {"upstream": upstream(*prs)}
+            else:
+                new = {"hero": hero(), "c-books": books()}
+                new |= {f"h-{n}": banner(n, *v) for n, v in BANNERS.items()}
+                new |= {f"c-{n}": card(*v) for n, v in CARDS.items()}
+                new |= {f"c-{n}": paper(*v) for n, v in PAPERS.items()}
+            if not prs and not phone:  # small enough for phones already
+                new |= {f"pill-{n}": pill(v, dot) for (n, v), dot in zip(PILLS.items(), DOTS, strict=True)}
+                new |= {f"l-{n}": link(v) for n, v in LINKS.items()}
+            files |= {f"{n}{'-phone' * phone}-{THEME}.svg": s for n, s in new.items()}
     readme = HERE.parent / "README.md"
     txt = readme.read_text()
     for name, s in files.items():
-        (HERE / name).write_text(s)
-        v = hashlib.sha256(s.encode()).hexdigest()[:8]
-        txt = re.sub(rf"assets/{re.escape(name)}(\?v=[0-9a-f]+)?", f"assets/{name}?v={v}", txt)
+        (HERE / "svg" / name).write_text(s)
+        if not prs:  # browsers keep pictures by address, so stamp each one's content hash into the README
+            v = hashlib.sha256(s.encode()).hexdigest()[:8]
+            txt = re.sub(rf"assets/svg/{re.escape(name)}(\?v=[0-9a-f]+)?", f"assets/svg/{name}?v={v}", txt)
     readme.write_text(txt)
     print(f"wrote {len(files)} svgs")
