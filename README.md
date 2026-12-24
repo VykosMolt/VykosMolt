@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.svg?v=7f56aaf4" width="100%" alt="Jan Kirin — ML researcher / SWE. Arch Linux, KDE Plasma, Zed. Python, C++, Rust, Java. Research: looped and recurrent language models, interpretability, agent learning. Now: learning Rust, fun little Rust projects, sleeper loopers.">
+  <img src="assets/hero.svg?v=437beba5" width="100%" alt="Jan Kirin, ML researcher and software engineer. Arch Linux, Hyprland, Zed. Python, C++, Rust, Java. Research: looped and recurrent language models, interpretability, agent learning. Now: learning Rust, sleeper loopers.">
 </p>
 
 <p align="center">
@@ -11,19 +11,21 @@
 
 <p align="center"><img src="assets/h-research.svg?v=84dcf336" width="100%" alt="Research"></p>
 
-<p align="center">Recurrent / looped language models, representation-level evaluation, interpretability, latent reasoning, agent learning, and the relationship between <strong>reading</strong> an internal representation and <strong>controlling</strong> computation through it.</p>
+<p align="center">I work on looped language models: what their hidden states show, and whether you can use that to steer them.</p>
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2607.18553"><img src="assets/c-opi.svg?v=d722ffde" width="412" alt="Paper: Operational Proto-Introspection in Looped Language Models, arXiv:2607.18553"></a>
-  <a href="https://github.com/VykosMolt/Branching-Looped-Transformer"><img src="assets/c-blt.svg?v=bfe8520c" width="412" alt="Code: Branching-Looped-Transformer, evaluator probes and branch-selection scaffolding for Ouro-RLTT loop states"></a>
-  <a href="https://arxiv.org/abs/2604.09870"><img src="assets/c-rpe.svg?v=951db0d7" width="412" alt="Paper: Reading Human Preference from Looped Transformer Internal States, arXiv:2604.09870"></a>
-  <a href="https://github.com/VykosMolt/Hidden-State-Evaluator"><img src="assets/c-hse.svg?v=bf3b8a8b" width="412" alt="Code: Hidden-State-Evaluator, pairwise evaluator over Ouro-2.6B-Thinking loop states"></a>
+  <a href="https://arxiv.org/abs/2607.18553"><img src="assets/c-opi.svg?v=672b3958" width="412" alt="Paper: Operational Proto-Introspection in Looped Language Models, arXiv:2607.18553"></a>
+  <a href="https://github.com/VykosMolt/Operational-Proto-Introspection"><img src="assets/c-blt.svg?v=c0e46da8" width="412" alt="Code: Operational-Proto-Introspection, probes, experiments and result files"></a>
+  <a href="https://arxiv.org/abs/2604.09870"><img src="assets/c-rpe.svg?v=239d898e" width="412" alt="Paper: Reading Human Preference from Looped Transformer Internal States, arXiv:2604.09870"></a>
+  <a href="https://github.com/VykosMolt/Hidden-State-Evaluator"><img src="assets/c-hse.svg?v=32953740" width="412" alt="Code: Hidden-State-Evaluator, scripts, scores and probe weights"></a>
+  <a href="https://github.com/VykosMolt/JLens-Ouro"><img src="assets/c-jlens.svg?v=02746f99" width="828" alt="Code and paper: JLens-Ouro, the Jacobian lens against the logit lens in Ouro-2.6B"></a>
 </p>
 
 <p align="center"><img src="assets/h-building.svg?v=33d2ef6a" width="100%" alt="Building"></p>
 
 <p align="center">
-  <a href="https://github.com/VykosMolt/pluton"><img src="assets/c-pluton.svg?v=b60f917f" width="828" alt="Pluton: learn French for real, a local-first PWA with FSRS, A1 to C1"></a>
+  <a href="https://github.com/VykosMolt/pluton"><img src="assets/c-pluton.svg?v=cd46d00f" width="828" alt="Pluton: learn French, from A1 to C1"></a>
+  <a href="https://vykosmolt.github.io/picture-books/"><img src="assets/c-books.svg?v=30702eac" width="828" alt="Picture books: transformers, iteration, general relativity and string theory"></a>
 </p>
 
 <p align="center"><img src="assets/h-upstream.svg?v=36029ccc" width="100%" alt="Upstream"></p>
@@ -56,23 +58,18 @@
 <p align="center"><img src="assets/h-archive.svg?v=ad7362a3" width="100%" alt="Archive"></p>
 
 <details>
-<summary><strong>13 finished or parked projects</strong></summary>
+<summary><strong>Older projects</strong></summary>
 
 <br>
 
-| Project | What it was |
-|---|---|
-| **[SemABI](https://github.com/VykosMolt/semabi)** | Semantic interface induction: learning what an application does by operating it through a browser, with no source, API, schema or docs. |
-| **[Curunír](https://github.com/VykosMolt/Curunir)** | An intelligence workbench that will not let a conclusion outrun its evidence. |
-| **[Lifetime-Meta-Learning](https://github.com/VykosMolt/Lifetime-Meta-Learning)** | Experiments on writable recurrent representations and learning-time credit. |
-| **[looped-wiki](https://github.com/VykosMolt/looped-wiki)** | Structured literature index for looped / recurrent models, organized around claims rather than documents. |
-| **[JLens-Ouro](https://github.com/VykosMolt/JLens-Ouro)** | Jacobian-lens experiments against the raw logit lens inside a recurrent loop. |
-| **[One-Concept-Multiple-Geometries](https://github.com/VykosMolt/One-Concept-Multiple-Geometries)** | Tests how different corpus operators recover different geometries from the same underlying concept. |
-| **[omarchy-desktop](https://github.com/VykosMolt/omarchy-desktop)** | The Omarchy Quattro desktop reconstructed as an ordinary Arch Linux session. |
-| **[walltone](https://github.com/VykosMolt/walltone)** | Rotates a wallpaper and restyles Kitty from the same image. |
-| **[Glasshouse](https://github.com/VykosMolt/Glasshouse)** | Two offline browser mysteries at Bellwether Conservatory, 1932. Python, no dependencies, no network. |
-| **[picture-books](https://github.com/VykosMolt/picture-books)** | Interactive technical picture books: *Hidden States*, *Free Fall*, and *The Red Thread*. |
-| **[Ink-Handwritting-Studio](https://github.com/VykosMolt/Ink-Handwritting-Studio)** | A handwriting generator built to handle real documents. |
-| **[Hunter-Seeker-v2](https://github.com/VykosMolt/Hunter-Seeker-v2)** · **[v1](https://github.com/VykosMolt/Hunter-Seeker-v1)** | Transactional non-LLM ARC-AGI-3 agent: the compact rebuild, and the earlier Stockfish-style nineteen-mixin stack. |
+These repos are private now.
+
+- **Curunír**: a tool for keeping track of which evidence supports which conclusion.
+- **looped-wiki**: a literature index for looped and recurrent models, sorted by claim instead of by paper.
+- **One-Concept-Multiple-Geometries**: how the way you read a corpus changes the geometry you get for the same concept.
+- **Ink-Handwriting-Studio**: a handwriting generator for real documents.
+- **Hunter-Seeker** v1 and v2: agents for ARC-AGI-3 without a language model.
+
+My desktop configs are in [dotfiles](https://github.com/VykosMolt/dotfiles).
 
 </details>

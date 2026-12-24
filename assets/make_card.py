@@ -28,7 +28,7 @@ PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
     ("h", "jan@github", "amber"),
     ("k", "Role", "ML Researcher / SWE"),
     ("k", "OS", "Arch Linux"),
-    ("k", "DE", "KDE Plasma"),
+    ("k", "WM", "Hyprland"),
     ("k", "Editor", "Zed"),
     ("k", "Languages", "Python · C++ · Rust · Java"),
     ("k", "Research", "Looped / recurrent LMs"),
@@ -37,7 +37,6 @@ PANEL = [  # ("h", label, hue) | ("k", key, value) | ("c", value) | ("s",)
     ("s",),
     ("h", "Now", "green"),
     ("k", "Learning", "Rust"),
-    ("k", "Building", "Fun little Rust projects"),
     ("k", "Interest", "Sleeper loopers"),
     ("s",),
     ("h", "Contact", "blue"),
@@ -66,30 +65,34 @@ PY, KT = ("Python", "#3572A5"), ("Kotlin", "#A97BFF")
 CARDS = {  # name: (width, hue, kicker, right, title, text); right is a string or (language, colour)
     "opi": (PAIR, "amber", "PAPER", "arXiv:2607.18553",
             "Operational Proto-Introspection in Looped Language Models",
-            "Can a looped model read the quality of its own computation, and can an "
-            "intervention turn that readout into better outcomes? Process-quality taps, "
-            "executable branching, the readout–control boundary."),
+            "While a looped model is still reasoning, can you tell whether its answer will be "
+            "right? To some extent, from its hidden states. Using that to get better answers "
+            "didn't work."),
     "blt": (PAIR, "cyan", "CODE", PY,
-            "Branching-Looped-Transformer",
-            "Evaluator probes and branch-selection scaffolding for reading hidden-state signals "
-            "in Ouro-RLTT loop states. Run records, sealed conversions and post-hoc checks "
-            "behind the paper."),
+            "Operational-Proto-Introspection",
+            "The probes, the experiments and all result files behind the paper."),
     "rpe": (PAIR, "amber", "PAPER", "arXiv:2604.09870",
             "Reading Human Preference from Looped Transformer Internal States",
-            "Lightweight evaluator heads on frozen Ouro-2.6B loop states. Version 3 replaces "
-            "versions 1–2, Relational Preference Encoding, whose headline numbers were "
-            "evaluation errors."),
+            "Can a small probe on a frozen model tell which of two replies a person preferred? "
+            "Yes, but only about 6 times out of 10. Version 1 said 95%, which was wrong."),
     "hse": (PAIR, "cyan", "CODE", PY,
             "Hidden-State-Evaluator",
-            "Pairwise evaluator over Ouro-2.6B-Thinking loop states. The original code kept as "
-            "a snapshot, next to the version 3 analysis: scripts, per-pair outputs, fitted "
-            "probe weights and the correction record."),
+            "The scripts, scores and probe weights behind version 3 of the paper, and the "
+            "original code."),
+    "jlens": (2 * PAIR + 4, "cyan", "CODE + PAPER", PY,
+              "JLens-Ouro",
+              "Anthropic's Jacobian lens against the logit lens in Ouro-2.6B, a model that runs its "
+              "layers four times. It sees more on the last pass and less on the first three, because "
+              "of what it aims at."),
     "pluton": (2 * PAIR + 4, "green", "APP", KT,
                "Pluton",
-               "Learn French for real, with Pluton the black cat. Ten stages from A1 to C1: "
-               "ten-minute runs over 7,334 sentence-backed cards scheduled with FSRS, a "
-               "20,000-word dictionary, verb tables and dictées. A local-first PWA; progress "
-               "stays on your device."),
+               "Learn French with Pluton the black cat, from A1 to C1. Ten-minute sessions with "
+               "over 7,300 cards, a 20,000-word dictionary, verb tables and dictation. It runs in "
+               "the browser and your progress stays on your device."),
+    "books": (2 * PAIR + 4, "green", "BOOKS", ("HTML", "#e34c26"),
+              "Picture books",
+              "Four interactive picture books about transformers, iteration, general relativity and "
+              "string theory. The figures are calculated in your browser while you read."),
 }
 
 
