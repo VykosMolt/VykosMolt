@@ -23,7 +23,8 @@ def dark():
     red, orange, yellow, purple, pink = "#f85149", "#f0883e", "#e3b341", "#ab7df8", "#f778ba"
     return dict(BG="#0d1117", EDGE="#30363d", DIM="#484f58", MUTED="#9198a1", SOFT="#b7bfc8", FG="#f0f6fc",
                 HUE=dict(research=purple, building=pink, upstream=orange, panel=purple, now=pink,
-                         attn=pink, mlp=orange, loop=purple, probe=yellow, result=orange),
+                         attn=pink, mlp=orange, loop=purple, probe=yellow,
+                         opi=purple, rpe=pink, jlens=orange, weights=yellow),
                 DOTS=[purple, pink, orange, yellow], LOOPS=[purple, pink, orange, yellow], LIGHTS=[pink, orange, yellow],
                 PROJECTS=[purple, pink, red, orange, yellow])
 
@@ -33,7 +34,8 @@ def light():
     red2, orange2, amber2, yellow2 = "#e5534b", "#ec7a35", "#e6932a", "#e0ac1f"  # bars
     return dict(BG="#ffffff", EDGE="#d1d9e0", DIM="#afb8c1", MUTED="#59636e", SOFT="#424a53", FG="#1f2328",
                 HUE=dict(research=red, building=orange, upstream=yellow, panel=red, now=orange,
-                         attn=orange, mlp=orange, loop=red, probe=yellow, result=orange2),
+                         attn=orange, mlp=orange, loop=red, probe=yellow,
+                         opi=red, rpe="#c93c16", jlens=orange, weights=yellow),
                 DOTS=[red, orange, orange, yellow], LOOPS=[yellow2, amber2, orange2, red2], LIGHTS=[red2, orange2, yellow2],
                 PROJECTS=[red2, orange2, yellow2])
 
@@ -41,7 +43,7 @@ def light():
 def theme(colours, phone):
     """Make one theme and size the current one. Greys and backgrounds are GitHub's."""
     globals().update(colours(), THEME=colours.__name__, PHONE=phone)
-    HUE.update(other=DIM, off=MUTED, io=SOFT)
+    HUE.update(io=SOFT)
     # W: README column on the profile page; two PAIRs and the space between them fit it
     globals().update(dict(W=360, PAIR=360, FULL=360) if phone else dict(W=846, PAIR=412, FULL=828))
 
@@ -82,12 +84,10 @@ PILLS = {
 }
 
 # text links are always GitHub blue, so these are pictures too
-LINKS = {"paper": "paper", "code": "code and results"} | {n: n for n in (
-    "odysseus", "winget-pkgs", "heym", "nixpkgs", "PeaZip", "profiler-machine")}
+LINKS = ["odysseus", "winget-pkgs", "heym", "nixpkgs", "PeaZip", "profiler-machine"]
+PAPER_LINKS = {"paper": "paper", "code": "code and results"}  # one pair per paper, in its colour
 
 CARDS = {  # name: (hue, kicker, right, title, text)
-    "weights": ("research", "WEIGHTS", "Hugging Face", "Ouro-2.6B-RLTT",
-                "The looped language model behind Operational Proto-Introspection. Open to download.", True),
     "pluton": ("building", "APP", "Kotlin", "Pluton",
                "Learn French with a black cat, from A1 to C1. Runs in the browser, and your "
                "progress stays on your device."),
@@ -95,28 +95,30 @@ CARDS = {  # name: (hue, kicker, right, title, text)
                  "My Hyprland desktop, and the older setups before it."),
 }
 
-# name: (kicker, right, title, text, chart); chart is (caption, rows, chance, chance label), a row is (label, percent, hue, struck out)
+# name: (kicker, right, title, text, caption of the figure); the figure is the function fig_<name>
 PAPERS = {
     "opi": ("PAPER", "arXiv:2607.18553", "Operational Proto-Introspection in Looped Language Models",
             "Before a looped model has stated its answer, a probe on its hidden states can partly tell "
             "whether it will be right. How good a finished answer is becomes readable mostly with the "
             "second loop. Steering the model with any of this didn't work.",
-            ("a probe picks the best answer, early layer",
-             [("loop 1", 40.3, "result", False), ("loop 2", 56.1, "result", False),
-              ("loop 3", 62.7, "result", False), ("loop 4", 61.4, "result", False)], 28.2, "chance")),
+            "a probe picks the best answer, early layer"),
     "rpe": ("PAPER", "arXiv:2604.09870", "Reading Human Preference from Looped Transformer Internal States",
             "Can a small probe on a frozen model tell which of two replies a person preferred? Yes, but "
             "only a little. Version 1 said 95%, because the better reply was always shown first. The "
             "corrected number is 65%.",
-            ("the evaluator picks the preferred reply",
-             [("version 1", 95.2, "off", True), ("version 3", 64.7, "result", False)], 50, "coin flip")),
+            "the evaluator picks the preferred reply"),
     "jlens": ("PAPER", "manuscript", "J-Lens in Ouro",
               "A lens shows which words a model is heading for halfway through. On the last of Ouro's four "
               "passes, Anthropic's J-Lens finds the unspoken step of a question far more often than the "
               "usual logit lens. On the first three passes the same lens is worse.",
-              ("the lens finds the unspoken step, last pass",
-               [("J-Lens", 37.9, "result", False), ("logit lens", 14.4, "other", False)], None, "")),
+              "J-Lens against the logit lens, in points"),
+    "weights": ("WEIGHTS", "Hugging Face", "Ouro-2.6B-RLTT",
+                "The looped language model behind Operational Proto-Introspection. Open to download.",
+                "48 layers, run four times per token"),
 }
+OPI, OPI_CHANCE = [40.3, 56.1, 62.7, 61.4], 28.2
+RPE, RPE_V1 = 64.7, 95.2
+JLENS = [-6.5, -8.6, -11.1, 23.2]
 
 BOOKS = ["again", "free-fall", "red-thread", "quintic"]
 
@@ -136,11 +138,6 @@ def svg(w, h, body, label, defs="", frame=6):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h:.0f}" '
             f'viewBox="0 0 {w:.0f} {h:.0f}" role="img" aria-label="{escape(label)}" font-family="{FONT}">'
             f'<defs>{defs}</defs>{box}{"".join(body)}</svg>\n')
-
-
-def bar(x, y, width, share, colour):
-    return (f'<rect x="{x}" y="{y}" width="{width}" height="14" rx="3" fill="{EDGE}" fill-opacity=".45"/>'
-            f'<rect x="{x}" y="{y}" width="{width * share:.1f}" height="14" rx="3" fill="{colour}"/>')
 
 
 def squares(x, y, width, n, most, colour):
@@ -164,9 +161,13 @@ def pill(label, dot):
                                            T(30, 19.5, label, FG, 13, bold=True)], label, frame=14.5)
 
 
-def link(label):
+def link(label, hue=None):
     w = 28 + len(label) * 7.2
-    return svg(w, 26, [T(w / 2, 17, label, SOFT, 12, anchor="middle")], label, frame=12.5)
+    if not hue:
+        return svg(w, 26, [T(w / 2, 17, label, SOFT, 12, anchor="middle")], label, frame=12.5)
+    c = HUE[hue]  # 8 clear px on top, so it can sit right under its card
+    return svg(w, 34, [f'<rect x=".5" y="8.5" width="{w - 1:.1f}" height="25" rx="12.5" fill="{c}" fill-opacity=".1" '
+                       f'stroke="{c}" stroke-opacity=".6"/>', T(w / 2, 25, label, FG, 12, anchor="middle")], label, frame=0)
 
 
 def words(title, text, width):
@@ -189,44 +190,94 @@ def box(w, h, hue, kicker, right, title, body):
                       T(w - 20, 27, right, MUTED, 11, anchor="end"), *body], title)
 
 
-def card(hue, kicker, right, title, text, full=False):
-    w = FULL if full else PAIR
+def card(hue, kicker, right, title, text):
+    w = PAIR
     o, y = words(title, text, w - 40)
-    h = y + 4 if PHONE or full else 136
+    h = y + 4 if PHONE else 136
     assert y <= h - 2, f"{title}: too long"
     return box(w, h, hue, kicker, right, title, o)
 
 
-def paper(kicker, right, title, text, chart):
-    """The finding in words, its numbers beside it, or below it on a phone."""
+# Figures are 302 wide; y counts from the caption's baseline. Each returns its shapes and its height.
+def fig_opi(c):
+    """The probe's hit rate climbing over the loops."""
+    base, xs = 90, [34, 116, 198, 280]
+    y = lambda v: base - v * .92
+    line = "M" + "L".join(f"{x},{y(v):.1f}" for x, v in zip(xs, OPI, strict=True))
+    stops = "".join(f'<stop offset="{i / 3:.2f}" stop-color="{q}"/>' for i, q in enumerate(LOOPS))
+    o = [f'<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="{xs[0]}" x2="{xs[-1]}" y1="0" y2="0">{stops}</linearGradient>',
+         f'<path d="{line}L{xs[-1]},{base}H{xs[0]}Z" fill="url(#g)" fill-opacity=".16"/>',
+         f'<path d="M0,{base}H302" stroke="{EDGE}"/>',
+         f'<path d="M0,{y(OPI_CHANCE):.1f}H302" stroke="{MUTED}" stroke-dasharray="2 3"/>',
+         T(302, y(OPI_CHANCE) + 12, "chance", MUTED, 10, anchor="end"),
+         f'<path d="{line}" fill="none" stroke="url(#g)" stroke-width="3" stroke-linejoin="round"/>']
+    for i, (x, v) in enumerate(zip(xs, OPI)):
+        o += [f'<circle cx="{x}" cy="{y(v):.1f}" r="5" fill="{LOOPS[i]}" stroke="{BG}" stroke-width="2"/>',
+              T(x, y(v) - 10, f"{v:.0f}%", FG, 13, bold=True, anchor="middle"),
+              T(x, base + 16, f"loop {i + 1}", SOFT, 11, anchor="middle")]
+    return o, 106
+
+
+def fig_rpe(c):
+    """Version 1's number falling back to the corrected one, on a scale from 50 to 100%."""
+    x, y = lambda v: 14 + (v - 50) * 5.5, 60
+    lo, a, b, hi = x(50), x(RPE), x(RPE_V1), x(100)
+    return [
+        f'<path d="M{lo},{y}H{hi}" stroke="{EDGE}" stroke-width="6" stroke-linecap="round"/>',
+        f'<path d="M{lo},{y}H{a:.1f}" stroke="{c}" stroke-width="6" stroke-linecap="round"/>',
+        f'<path d="M{lo},{y - 12}V{y + 12}" stroke="{FG}" stroke-dasharray="2 3"/>',
+        f'<path d="M{b:.1f},{y - 13}C{b - 30:.1f},{y - 36} {a + 38:.1f},{y - 36} {a + 9:.1f},{y - 13}" fill="none" '
+        f'stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="4 4"/>',
+        f'<path d="M{a + 5:.1f},{y - 9}l9.5,-1.5l-5.5,-6.5Z" fill="{MUTED}"/>',
+        f'<circle cx="{b:.1f}" cy="{y}" r="7" fill="{BG}" stroke="{MUTED}" stroke-width="1.5" stroke-dasharray="3 2"/>',
+        f'<circle cx="{a:.1f}" cy="{y}" r="8" fill="{c}" stroke="{BG}" stroke-width="2"/>',
+        T(lo, y + 28, "coin", MUTED, 10.5, anchor="middle"), T(lo, y + 41, "flip", MUTED, 10.5, anchor="middle"),
+        T(a, y + 30, f"{RPE:.0f}%", FG, 15, bold=True, anchor="middle"), T(a, y + 45, "version 3", SOFT, 11, anchor="middle"),
+        T(b, y + 29, f"{RPE_V1:.0f}%", MUTED, 13, anchor="middle"),
+        f'<path d="M{b - 14:.1f},{y + 24.5}H{b + 14:.1f}" stroke="{MUTED}" stroke-width="1.5"/>',
+        T(b, y + 45, "version 1", MUTED, 11, anchor="middle")], 106
+
+
+def fig_jlens(c):
+    """Better or worse than the logit lens, pass by pass."""
+    zero, o = 66, []
+    for i, v in enumerate(JLENS):
+        x, h, up = 14 + i * 62, abs(v) * 1.6, v > 0
+        o += [f'<rect x="{x}" y="{zero - h if up else zero:.1f}" width="40" height="{h:.1f}" rx="3" fill="{c if up else DIM}"/>',
+              T(x + 20, zero - h - 6 if up else zero + h + 13, f"{'+' if up else '−'}{abs(v)}", FG if up else SOFT, 13,
+                bold=True, anchor="middle"),
+              T(x + 20, zero + 14 if up else zero - 7, f"pass {i + 1}", SOFT, 11, anchor="middle")]
+    return o + [f'<path d="M0,{zero}H302" stroke="{FG}" stroke-dasharray="2 3" stroke-opacity=".8"/>',
+                T(302, zero - 6, "logit", MUTED, 10, anchor="end"), T(302, zero + 13, "lens", MUTED, 10, anchor="end")], 106
+
+
+def fig_weights(c):
+    o = []
+    for i, q in enumerate(LOOPS):
+        x = i * 76 + 8
+        o += [f'<rect x="{x}" y="12" width="58" height="26" rx="5" fill="{q}" fill-opacity=".18" stroke="{q}" stroke-width="1.5"/>',
+              T(x + 29, 29.5, f"loop {i + 1}", FG, 11, anchor="middle")]
+        if i:
+            o.append(f'<path d="M{x - 15},25h9m-4,-4l4,4l-4,4" fill="none" stroke="{MUTED}" stroke-width="1.5"/>')
+    return o, 38
+
+
+def paper(name, kicker, right, title, text, caption):
+    """The finding in words, its figure on a tinted panel beside it, or below it on a phone."""
     o, y = words(title, text, FULL - 40 if PHONE else 440)
-    caption, rows, chance, label = chart
-    step = 21 if len(rows) > 2 else 30
+    c = HUE[name]
+    fig, tall = globals()[f"fig_{name}"](c)
+    x, top, z = (20, y + 22, 320 / 302) if PHONE else (506, 52, 1)
+    h = round(max(top + tall * z + 18, y + 2))
+    r, b = FULL - 1, h - 1
     if PHONE:
-        x, x0, x1, top, fs = 20, 112, 292, y + 32, 12
-        o.append(f'<path d="M20,{y - 4}H{FULL - 20}" stroke="{EDGE}"/>')
+        edge, area = f"M1,{y - 4}H{r}", f"M1,{y - 4}H{r}V{b - 5}Q{r},{b} {r - 5},{b}H6Q1,{b} 1,{b - 5}Z"
     else:
-        x, x0, x1, top, fs = 506, 596, FULL - 74, 76, 10.5
-        o.append(f'<path d="M486,48V158" stroke="{EDGE}"/>')
-    bottom = top + (len(rows) - 1) * step + 14
-    h = bottom + (32 if chance else 18) if PHONE else 176
-    assert y <= h - 2, f"{title}: too long"
-    o.append(T(x, top - 18 + 2 * PHONE, caption, MUTED, fs))
-    for i, (name, v, hue, struck) in enumerate(rows):
-        y, n = top + i * step, f"{v:.0f}%"
-        o.append(T(x, y + 11, name, SOFT, 12))
-        if struck:
-            o += [f'<rect x="{x0 + .5}" y="{y + .5}" width="{(x1 - x0) * v / 100 - 1:.1f}" height="13" rx="3" fill="{MUTED}" '
-                  f'fill-opacity=".1" stroke="{MUTED}" stroke-dasharray="3 3"/>', T(FULL - 20, y + 12, n, MUTED, 13, anchor="end"),
-                  f'<path d="M{FULL - 21 - len(n) * 7.8:.1f},{y + 7.5}H{FULL - 19}" stroke="{MUTED}" stroke-width="1.5"/>']
-        else:
-            o += [bar(x0, y, x1 - x0, v / 100, LOOPS[i] if len(rows) == len(LOOPS) else HUE[hue]),
-                  T(FULL - 20, y + 12, n, FG, 13, bold=True, anchor="end")]
-    if chance:
-        x = x0 + (x1 - x0) * chance / 100
-        o += [f'<path d="M{x:.1f},{top - 4}V{bottom + 5}" stroke="{FG}" stroke-dasharray="2 3" stroke-opacity=".8"/>',
-              T(x, bottom + 17, label, MUTED, fs, anchor="middle")]
-    return box(FULL, h, "research", kicker, right, title, o)
+        edge, area = f"M486,1V{b}", f"M486,1H{r - 5}Q{r},1 {r},6V{b - 5}Q{r},{b} {r - 5},{b}H486Z"
+    return box(FULL, h, name, kicker, right, title, [
+        f'<path d="{area}" fill="{c}" fill-opacity=".07"/><path d="{edge}" stroke="{EDGE}"/>', *o,
+        T(x, top, caption, MUTED, 11.5 if PHONE else 10.5),
+        f'<g transform="translate({x},{top}) scale({z:.3f})">{"".join(fig)}</g>'])
 
 
 def books():
@@ -395,10 +446,11 @@ if __name__ == "__main__":
                 new = {"hero": hero(), "c-books": books()}
                 new |= {f"h-{n}": banner(n, *v) for n, v in BANNERS.items()}
                 new |= {f"c-{n}": card(*v) for n, v in CARDS.items()}
-                new |= {f"c-{n}": paper(*v) for n, v in PAPERS.items()}
+                new |= {f"p-{n}": paper(n, *v) for n, v in PAPERS.items()}
             if not prs and not phone:  # small enough for phones already
                 new |= {f"pill-{n}": pill(v, dot) for (n, v), dot in zip(PILLS.items(), DOTS, strict=True)}
-                new |= {f"l-{n}": link(v) for n, v in LINKS.items()}
+                new |= {f"l-{n}": link(n) for n in LINKS}
+                new |= {f"l-{k}-{n}": link(v, n) for n in PAPERS if n != "weights" for k, v in PAPER_LINKS.items()}
             files |= {f"{n}{'-phone' * phone}-{THEME}.svg": s for n, s in new.items()}
     readme = HERE.parent / "README.md"
     txt = readme.read_text()
